@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPORT — one-call Spawn game port</title>
+<style>
+  :root { --ink: #000; --paper: #fff; --rule: 4px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: "Courier New", Courier, monospace; font-size: 16px; line-height: 1.5; padding: 2rem; max-width: 60rem; margin: auto; }
+  h1, h2, h3 { font-family: Impact, "Arial Black", Arial, sans-serif; text-transform: uppercase; line-height: 1; margin: 0; }
+  h1 { font-size: 3.5rem; border: var(--rule) solid var(--ink); padding: 1rem; margin-bottom: 1rem; }
+  h1 small { display: block; font-family: "Courier New", Courier, monospace; font-size: 1rem; text-transform: none; margin-top: .75rem; }
+  h2 { font-size: 2rem; border-top: var(--rule) solid var(--ink); padding-top: 1rem; margin: 3rem 0 1rem; }
+  h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+  p, li { max-width: 52rem; }
+  code, pre { font-family: inherit; background: var(--paper); border: 2px solid var(--ink); }
+  code { padding: 0 .3rem; }
+  pre { padding: 1rem; overflow-x: auto; }
+  .tag { display: inline-block; border: 2px solid var(--ink); padding: .1rem .5rem; font-weight: 700; text-transform: uppercase; }
+  .box { border: var(--rule) solid var(--ink); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+  .box.solid { background: var(--ink); color: var(--paper); }
+  .box.solid a, .box.solid code { color: var(--paper); border-color: var(--paper); background: transparent; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 2px solid var(--ink); padding: .5rem; text-align: left; vertical-align: top; }
+  th { background: var(--ink); color: var(--paper); text-transform: uppercase; }
+  a { color: var(--ink); font-weight: 700; }
+  footer { margin-top: 4rem; border-top: var(--rule) solid var(--ink); padding-top: 1rem; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>SPORT<small>One command turns a downloaded Spawn game into a site that runs on GitHub Pages with bevy, avian and wireweave.</small></h1>
+<p><span class="tag">one call</span> <span class="tag">spawn 7 and spawn 6</span> <span class="tag">bevy</span> <span class="tag">avian</span> <span class="tag">wireweave</span> <span class="tag">github pages</span></p>
+
+<h2>Run it</h2>
+<p>From a checkout of <a href="https://github.com/AnEntrypoint/bevy">AnEntrypoint/bevy</a> (main branch), with Node installed:</p>
+<pre>git clone https://github.com/AnEntrypoint/bevy
+cd bevy
+node scripts/spawn/convert.mjs &lt;game dir&gt; &lt;out dir&gt;</pre>
+<p>The converter is general: nothing in it names a game. It reads the game's tree, and for a Spawn 7 game <code>world.yml</code>; for a Spawn 6 game <code>.spawn/engine.yaml</code>, <code>places/</code>, <code>templates/</code> and <code>scripts/</code>. Library files and <code>cdn/</code> assets are read from local caches.</p>
+<ul>
+  <li>Exit <code>0</code>: everything was carried over.</li>
+  <li>Exit <code>2</code>: the game uses something that could not be carried; each one is listed in the output's <code>CONVERSION.md</code> by file and line.</li>
+  <li>Exit <code>1</code>: the command itself failed.</li>
+  <li><code>--offline</code> converts from the caches only. <code>--media=remote</code> writes <code>media.json</code> instead of the pictures so the site's Pages workflow fetches and shrinks them once.</li>
+</ul>
+
+<h2>What comes out</h2>
+<p>A static site for GitHub Pages: <code>index.html</code>, the converted game, <code>shell/</code>, <code>spawn/</code>, <code>vendor/</code>, <code>media.json</code>, <code>CONVERSION.md</code> and a <code>.github/workflows/pages.yml</code>. Push the output directory to a repository, turn on GitHub Pages once in its settings, and the workflow deploys it.</p>
+<div class="box solid"><p><strong>Live example:</strong> game-70 converted and published at <a href="https://lanmower.github.io/junkers/">lanmower.github.io/junkers</a>.</p></div>
+<p>The engine is served gzipped: about 5.6 MB on the wire.</p>
+
+<h2>How it runs</h2>
+<table>
+  <tr><th>Part</th><th>In bevy</th><th>Does</th></tr>
+  <tr><td>Converter</td><td><code>scripts/spawn/</code>, <code>scripts/spawn6/</code></td><td>Reads the game tree and world, resolves files and library, turns YAML into things, rewrites JS, turns shader templates into WGSL, writes the site and the report.</td></tr>
+  <tr><td>Memory and time</td><td><code>web/spawn/core/</code>, <code>crates/spawn/src/memory.rs</code></td><td>Things, properties, spawn, destroy, near, intersecting, crossed, groups, tools in order, frames, laws, time, random. Each property is a column in bevy's world, read and written by JS through typed array views.</td></tr>
+  <tr><td>Drawing</td><td><code>crates/spawn/src/draw/</code>, <code>web/spawn/draw/</code></td><td>Links WGSL; meshes, lods, chunks, instances, passes, textures, cameras, post, picking, readback on bevy's RenderDevice and render schedule.</td></tr>
+  <tr><td>Physics</td><td><code>crates/spawn/src/physics/</code></td><td>Avian behind the exports of <code>lib/physics</code>, <code>lib/ray</code> and the joint, piece and liquid parts.</td></tr>
+  <tr><td>Device</td><td><code>web/spawn/device/</code></td><td>Input fields, pointer, canvas, files, storage, sound, workers, haptics, page.</td></tr>
+  <tr><td>Players</td><td><code>web/spawn/net/</code>, <code>web/shell/net.mjs</code></td><td>Rooms and invites over wireweave: direct connections first, forwarding through another player when needed, TURN only as the last fallback with a loud warning. Field sync, joining late, what is kept.</td></tr>
+</table>
+<p>Game JS runs in the page. Bevy's fixed schedule calls the tool step and its frame calls the frame handlers, so a press, a release and motion are each seen exactly once at any frame rate. Shared fields sit in one GPU storage buffer of u32 words; only changed ranges are uploaded. A core name the library or game reads and nobody provides is an error at conversion, by name.</p>
+<p>Two generations of games, one command, one engine (<code>spawn_bg.wasm</code>), the same avian and wireweave:</p>
+<ul>
+  <li><strong>Spawn 7</strong> (<code>world.yml</code>): <code>scripts/spawn/</code>, <code>web/spawn/</code>.</li>
+  <li><strong>Spawn 6</strong> (<code>.spawn/engine.yaml</code> with semver 6): <code>scripts/spawn6/</code>, <code>web/spawn6/</code>. three.js is vendored only as the scene description and TSL compiler that gives WGSL; bevy draws it.</li>
+</ul>
+
+<h2>Tested games</h2>
+<ul>
+  <li>Spawn 7: game-68, game-70, game-71, wild-walkers.</li>
+  <li>Spawn 6: game-25, game-28, bush-doof.</li>
+</ul>
+<p>Each game's conversion is checked by its own room check: two players in a browser, load, pictures, main-thread time and ticks, with measured speed recorded per game.</p>
+
+<h2>What it does not carry over</h2>
+<p>Headsets, voice, parties, server jobs (saves on a server, trading, models that write, notifications), clips kept by Spawn, asset names that only exist while the game runs, a growing list of positions shared between players, and the builder's tools. Anything a game uses is named in its <code>CONVERSION.md</code>.</p>
+
+<h2>Source and details</h2>
+<ul>
+  <li><a href="https://github.com/AnEntrypoint/bevy/blob/main/docs/SPAWN_CONVERTER.md">docs/SPAWN_CONVERTER.md</a> — parts, rules between them, working facts.</li>
+  <li><a href="https://github.com/AnEntrypoint/bevy/blob/main/docs/SPAWN_CAPABILITIES.md">docs/SPAWN_CAPABILITIES.md</a> — what each game uses and what is carried over.</li>
+  <li><a href="https://github.com/AnEntrypoint/bevy/blob/main/docs/SPAWN_SPEED.md">docs/SPAWN_SPEED.md</a> — measured speed per game.</li>
+  <li><a href="https://github.com/AnEntrypoint/bevy/tree/main/scripts/spawn">scripts/spawn/</a> — the converter.</li>
+</ul>
+<footer>Published from <a href="https://github.com/AnEntrypoint/sport">AnEntrypoint/sport</a>.</footer>
+</body>
+</html>
